@@ -12,7 +12,21 @@ A Python MCP server for **web security assessment, threat intelligence, and digi
    brew install wireshark zeek exiftool qpdf poppler
    ```
 
-4. For optional external services, copy `.env.example` to `.env`. Set `GROQ_API_KEY` for Groq report writing and `VIRUSTOTAL_API_KEY` for VirusTotal queries. Keep `.env` private.
+### Configure Groq and VirusTotal
+
+**Groq is the default provider for AI reports.** Add these settings to your
+local `.env` if you want AI reports or live threat intelligence:
+
+```dotenv
+LLM_PROVIDER=groq
+GROQ_API_KEY=
+VIRUSTOTAL_API_KEY=
+```
+
+Fill in `GROQ_API_KEY` for assessment reports and faculty briefings.
+`VIRUSTOTAL_API_KEY` is separate and enables live reputation and sandbox
+lookups. The offline forensic demo works without either key. Keep `.env`
+private.
 
 Run `make verify` to check that Python can load the MCP server.
 
