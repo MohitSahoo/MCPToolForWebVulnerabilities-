@@ -309,8 +309,8 @@ function startServer(portIndex = 0) {
     throw new Error('No usable port candidates were provided.');
   }
 
-  console.log(`Starting VulnLab on http://0.0.0.0:${port} ...`);
-  const server = app.listen(port, '0.0.0.0', () => {
+  console.log(`Starting VulnLab on http://127.0.0.1:${port} ...`);
+  const server = app.listen(port, '127.0.0.1', () => {
     console.log(`
 ╔══════════════════════════════════════════════════════════╗
 ║                                                          ║

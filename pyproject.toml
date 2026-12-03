@@ -58,6 +58,7 @@ build-backend = "hatchling.build"
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+addopts = "-p no:anchorpy"
 
 [tool.ruff]
 line-length = 100

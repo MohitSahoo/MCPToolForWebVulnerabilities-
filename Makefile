@@ -1,7 +1,7 @@
-.PHONY: help install test clean dev-install verify lint format
+.PHONY: help install test test-cov clean dev-install verify lint format demo docs
 
 help:
-	@echo "Pentest AI CLI - Available Commands"
+	@echo "PenTest MCP - Available Commands"
 	@echo "========================================"
 	@echo "make install      - Install package"
 	@echo "make dev-install  - Install with dev dependencies"
@@ -14,8 +14,7 @@ help:
 	@echo "Quick Start:"
 	@echo "  1. make dev-install"
 	@echo "  2. cp .env.example .env"
-	@echo "  3. Edit .env and add GEMINI_API_KEY"
-	@echo "  4. make verify"
+	@echo "  3. make verify"
 
 install:
 	pip install -e .
@@ -24,7 +23,7 @@ dev-install:
 	pip install -e ".[dev]"
 
 verify:
-	python test_setup.py
+	python3 -c "from pentest_mcp.mcp_server import server; print(server.name)"
 
 test:
 	pytest -v
@@ -48,22 +47,13 @@ clean:
 	find . -type d -name __pycache__ -exec rm -rf {} +
 	find . -type f -name "*.pyc" -delete
 
-# Development helpers
-run-cli:
-	pentest --help
-
 demo:
-	@echo "Creating demo session..."
-	@SESSION=$$(pentest session init --target https://example.com --consent | grep -oE '[a-f0-9]{8}' | head -1); \
-	echo "Session ID: $$SESSION"; \
-	echo "Run: pentest session status --session $$SESSION"
+	@echo "See DEMO.md and FORENSICS_DEMO.md for the local MCP demo."
 
 # Documentation
 docs:
 	@echo "Documentation files:"
 	@echo "  README.md              - Main documentation"
-	@echo "  SETUP.md               - Installation guide"
-	@echo "  EXAMPLE_WORKFLOW.md    - Complete workflow"
-	@echo "  QUICK_REFERENCE.md     - Command reference"
-	@echo "  TROUBLESHOOTING.md     - Common issues"
-	@echo "  PROJECT_SUMMARY.md     - Implementation overview"
+	@echo "  CLAUDE_DESKTOP_CONFIG.md - Client setup"
+	@echo "  DEMO.md                - Project demo guide"
+	@echo "  FORENSICS_DEMO.md      - Faculty forensic case"

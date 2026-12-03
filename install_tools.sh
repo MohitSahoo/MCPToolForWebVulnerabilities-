@@ -54,7 +54,7 @@ echo ""
 # ─── Homebrew Tools ───────────────────────────────────────────────────────────
 log_info "Installing Homebrew-based tools..."
 
-BREW_TOOLS=("nuclei" "dalfox" "subfinder" "gobuster" "amass" "masscan" "nikto" "whatweb" "testssl" "hydra" "trufflehog")
+BREW_TOOLS=("nuclei" "dalfox" "subfinder" "gobuster" "amass" "masscan" "nikto" "whatweb" "testssl" "hydra" "trufflehog" "wireshark" "zeek" "suricata" "exiftool" "qpdf" "poppler")
 
 for tool in "${BREW_TOOLS[@]}"; do
     if command -v "$tool" &>/dev/null; then
@@ -70,12 +70,37 @@ echo ""
 # ─── Python (pip) Tools ───────────────────────────────────────────────────────
 log_info "Installing pip-based tools..."
 
-PIP_TOOLS=("wafw00f" "sslyze" "wfuzz" "arjun" "corscanner" "dnsrecon" "shodan" "git-dumper" "graphql-cop" "enum4linux-ng")
+PIP_TOOLS=("wafw00f" "sslyze" "arjun" "corscanner" "dnsrecon" "shodan" "git-dumper")
 
 for tool in "${PIP_TOOLS[@]}"; do
     log_warn "Installing $tool..."
     pip3 install "$tool" --quiet && log_ok "$tool installed" || log_err "Failed to install $tool"
 done
+
+# Legacy tools are installed in isolated environments.  Their old dependency
+# pins must never downgrade the MCP server's shared requests/urllib3 packages.
+TOOLS_DIR="$HOME/.pentest-tools"
+mkdir -p "$TOOLS_DIR"
+if [ ! -d "$TOOLS_DIR/enum4linux-ng" ]; then
+    git clone --depth 1 https://github.com/cddmp/enum4linux-ng.git "$TOOLS_DIR/enum4linux-ng"
+fi
+python3 -m venv "$TOOLS_DIR/enum4linux-ng/.venv"
+"$TOOLS_DIR/enum4linux-ng/.venv/bin/pip" install -r "$TOOLS_DIR/enum4linux-ng/requirements.txt" --quiet
+
+if [ ! -d "$TOOLS_DIR/graphql-cop" ]; then
+    git clone --depth 1 https://github.com/dolevf/graphql-cop.git "$TOOLS_DIR/graphql-cop"
+fi
+python3 -m venv "$TOOLS_DIR/graphql-cop/.venv"
+"$TOOLS_DIR/graphql-cop/.venv/bin/pip" install -r "$TOOLS_DIR/graphql-cop/requirements.txt" --quiet
+
+if [ ! -d "$TOOLS_DIR/wfuzz" ]; then
+    mkdir -p "$TOOLS_DIR/wfuzz"
+fi
+uv venv --python 3.11 "$TOOLS_DIR/wfuzz/.venv" 2>/dev/null || true
+if [ -x "$TOOLS_DIR/wfuzz/.venv/bin/python" ]; then
+    "$TOOLS_DIR/wfuzz/.venv/bin/python" -m ensurepip --upgrade >/dev/null 2>&1 || true
+    "$TOOLS_DIR/wfuzz/.venv/bin/python" -m pip install wfuzz --quiet || log_warn "wfuzz is unavailable on this Python/macOS combination"
+fi
 
 # commix (pip install doesn't always work, try pipx)
 if ! command -v commix &>/dev/null; then
@@ -159,7 +184,7 @@ echo ""
 log_info "Final availability check..."
 echo ""
 
-TOOLS_TO_CHECK=("nuclei" "dalfox" "subfinder" "wafw00f" "gobuster" "nikto" "whatweb" "amass" "masscan" "dnsrecon" "theHarvester" "testssl" "retire" "trufflehog" "git-dumper" "jwt_tool" "graphql-cop" "commix" "hydra")
+TOOLS_TO_CHECK=("nuclei" "dalfox" "subfinder" "wafw00f" "gobuster" "nikto" "whatweb" "amass" "masscan" "dnsrecon" "theHarvester" "testssl" "retire" "trufflehog" "git-dumper" "jwt_tool" "graphql-cop" "commix" "hydra" "tshark" "dumpcap" "zeek" "suricata")
 
 for tool in "${TOOLS_TO_CHECK[@]}"; do
     if command -v "$tool" &>/dev/null; then
@@ -168,6 +193,26 @@ for tool in "${TOOLS_TO_CHECK[@]}"; do
         log_err "$tool NOT found"
     fi
 done
+
+for tool_path in \
+    "$TOOLS_DIR/enum4linux-ng/.venv/bin/python" \
+    "$TOOLS_DIR/graphql-cop/.venv/bin/python" \
+    "$TOOLS_DIR/wfuzz/.venv/bin/wfuzz"; do
+    if [ -x "$tool_path" ]; then
+        log_ok "$tool_path"
+    else
+        log_warn "$tool_path unavailable"
+    fi
+done
+
+# macOS ships tcpdump on supported installations. Never install or upgrade it
+# here; the MCP server reports a clear error if the selected tcpdump backend is
+# unavailable.
+if command -v tcpdump >/dev/null 2>&1 || [ -x /usr/sbin/tcpdump ]; then
+    log_ok "tcpdump (system capture backend)"
+else
+    log_err "tcpdump NOT found (macOS system backend unavailable; not installed by this script)"
+fi
 
 echo ""
 echo "─────────────────────────────────────────────"

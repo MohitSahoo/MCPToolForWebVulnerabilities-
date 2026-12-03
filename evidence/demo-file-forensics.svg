@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="120" viewBox="0 0 320 120">
+  <title>File forensics demo fixture</title>
+  <desc>Created for a local demonstration of file identification and metadata extraction.</desc>
+  <rect width="320" height="120" fill="#17324d"/>
+  <text x="20" y="65" fill="#ffffff" font-size="20">File forensics demo</text>
+</svg>

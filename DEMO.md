@@ -1,153 +1,68 @@
-# Demo Guide - PenTest MCP
+# PenTest MCP presentation guide
 
-## Prerequisites
+The project answers three separate questions. Use the evidence from each
+section to explain the answer before moving on to the next.
 
-1. **Install dependencies:**
-   ```bash
-   pip install -e .
-   ```
+| Part | Question | Evidence to show |
+| --- | --- | --- |
+| Web assessment | What did the authorized site actually return? | One response, its status, selected header values, and the limits of that check |
+| Threat intelligence | What does a named provider know about an indicator? | Provider status, source link, lookup time, provider analysis date, and any supported mapping |
+| Digital forensics | What can we establish from a saved artifact? | Source fingerprint, native tool output, and comparisons with explicit limits |
 
-2. **Start vulnerable test app:**
-   ```bash
-   cd vulnerable-app
-   npm install
-   npm start
-   # App runs on http://localhost:3001
-   ```
+## Before presenting
 
-3. **Configure Claude Desktop** (see CLAUDE_DESKTOP_CONFIG.md)
+- Restart Claude Desktop and confirm it discovers the tools from this checkout.
+- Keep the provided fixtures in `evidence/`. Use the local filenames or have
+  Claude find them with `list_local_demo_evidence`. The offline session uses
+  `localhost` as its authorized target even when no web server is running.
+- Start your authorized local web app on port 3001 only if demonstrating the
+  header review. The file exercise uses neither an app nor capture permissions.
+- Verify access to VirusTotal or Groq before depending on a live response.
+  Groq is optional for the forensic case. The local Markdown and JSON reports
+  retain the observations if an external service is unavailable.
 
-## Demo Flow
+## Web assessment
 
-### 1. Initialize Session
+> Start a session for my local site at http://127.0.0.1:3001. With my consent,
+> check its response headers. Show what the response actually included, the
+> scope of the check, and which controls I should review.
 
-In Claude Desktop:
-```
-Initialize a security assessment session for http://localhost:3001
-```
+Show the status and header coverage from `inspect_response_headers`. This
+checks one response. Demonstrate the distinction between an absent control,
+an untested behavior, and a verified vulnerability. For HTTP, HSTS is outside
+that response check. A wildcard credentialed CORS declaration does not show
+that browsers exposed a private response.
 
-Claude will call `init_session` and return a session ID.
+## Threat intelligence
 
-### 2. Run Quick Scan
+> Look up the public indicator I provide in VirusTotal with my consent. Show
+> the provider result and evidence link. Explain what the record supports and
+> what is still unknown.
 
-```
-Run a quick scan on http://localhost:3001 with my consent
-```
+Use a public indicator you are comfortable sending to the provider. A missing
+record, provider error, and a record with zero detections are different
+outcomes. A real file-behavior record can support a cited ATT&CK mapping.
+Website configuration observations alone do not establish a technique,
+kill chain, or actor.
 
-Claude will:
-- Call `quick_scan` with consent=true
-- Execute: WAF detection, tech fingerprinting, nuclei, nikto
-- Return findings in real-time (5-10 minutes)
+## Digital forensics
 
-### 3. Individual Tool Testing
+> Start a fresh localhost session and investigate the suspicious invoice
+> files in the local evidence folder. Tell me what you found, what each clue
+> supports, and what is still unknown. Give me the saved evidence paths.
 
-```
-Check if http://localhost:3001 has a Web Application Firewall
-```
-
-Claude calls `wafw00f` tool.
-
-```
-Scan http://localhost:3001 for XSS vulnerabilities with consent
-```
-
-Claude calls `dalfox` tool.
-
-```
-Run a port scan on localhost with consent
-```
-
-Claude calls `nmap` tool.
-
-### 4. Generate Report
-
-```
-Generate the final security report for session [session-id]
-```
-
-Claude will:
-- Call `get_report` with the session ID
-- Load all findings from the session database
-- Generate a professional markdown report with:
-  - Executive summary
-  - Risk breakdown
-  - Detailed findings with remediation
-  - CVSS scores and CVE references
-
-## Expected Results
-
-**Quick Scan Findings:**
-- Vulnerable Express.js version detected
-- Missing security headers (X-Frame-Options, CSP)
-- SQL injection in login form
-- XSS in search parameter
-- Exposed .git directory
-- Weak session management
-
-**Demo Highlights:**
-1. Claude adapts strategy based on findings
-2. Real-time tool execution visible in chat
-3. Professional report generation
-4. Natural language → security tools translation
-
-### Example Test Calls
-
-**Initialize Session:**
-```json
-{
-  "target": "http://localhost:3001"
-}
-```
-
-**WAF Detection:**
-```json
-{
-  "url": "http://localhost:3001",
-  "session_id": "test-session"
-}
-```
-
-**Quick Scan:**
-```json
-{
-  "target": "http://localhost:3001",
-  "consent": true
-}
-```
+Use the [faculty forensic demo](FORENSICS_DEMO.md) for expected observations
+and presentation questions. The main demonstration compares the bytes of the
+PDF's embedded attachment with the standalone fixture. The synthetic capture
+is a separate exercise about packet direction and stream membership.
 
 ## Troubleshooting
 
-**Server won't start:**
-- Check Python version: `python3 --version` (need 3.11+)
-- Verify MCP installed: `pip show mcp`
-- Check imports: `python3 -c "from pentest_mcp.mcp_server import server"`
-
-**Tools not appearing in Claude:**
-- Restart Claude Desktop after config changes
-- Check config path is correct
-- Verify `cwd` points to project directory
-
-**Tool execution fails:**
-- Ensure security tools are installed (see install_tools.sh)
-- Check consent parameter for active scanning tools
-- Verify target is reachable
-
-**Vulnerable app won't start:**
-- Check port 3001 is free: `lsof -i :3001`
-- Install dependencies: `cd vulnerable-app && npm install`
-- Check Node.js version: `node --version`
-
-## Performance Notes
-
-- **Quick scan:** 5-10 minutes (5 tools)
-- **Medium scan:** 15-30 minutes (10+ tools)
-- **Extensive scan:** 45+ minutes (15+ tools)
-- **Individual tools:** 10 seconds - 5 minutes each
-
-## Security Notes
-
-⚠️ **IMPORTANT:**
-- Only scan targets you own or have explicit permission to test
-- The `consent` parameter is required for active scanning
-- Vulnerable-app is for testing only - do not expose to internet
-- Some tools (sqlmap, dalfox) perform active exploitation
+- **Missing tool:** Check the MCP server is running from this checkout and
+  restart the client after a tool change.
+- **Missing fixture:** Use the Mac evidence tool and its returned relative
+  filename. Client upload directories are separate from the MCP filesystem.
+- **Unavailable provider:** Record the provider status and continue the offline
+  case with the saved evidence.
+- **Unexpected result:** Open the cited artifact and explain the difference.
+  The demo grade should follow the quality of the evidence and reasoning.

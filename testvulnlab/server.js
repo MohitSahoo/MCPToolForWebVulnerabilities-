@@ -565,6 +565,6 @@ JWT_SECRET=supersecretkeyshouldbechanged
   res.end('Not Found');
 });
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`VulnLab lightweight server listening at http://localhost:${PORT}`);
+server.listen(PORT, '127.0.0.1', () => {
+  console.log(`VulnLab lightweight server listening at http://127.0.0.1:${PORT}`);
 });

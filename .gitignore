@@ -41,19 +41,37 @@ ENV/
 
 # Environment - NEVER commit API keys
 .env
-.env.local
-.env.save
-.env.backup
-pentest_mcp/.env
+.env.*
+!.env.example
+/claude_desktop_config.json
 
 # Testing
 .pytest_cache/
 .coverage
 htmlcov/
 .tox/
+.deepeval/
+.ruff_cache/
 
 # Session data
 .pentest-mcp/
+
+# Evidence is private by default. Publish only the bundled synthetic fixtures.
+/evidence/*
+!/evidence/README.md
+!/evidence/create_synthetic_pcap.py
+!/evidence/SYNTHETIC_analyzer_test.pcap
+!/evidence/demo-document-forensics.pdf
+!/evidence/demo-file-forensics.png
+!/evidence/demo-file-forensics.svg
+!/evidence/demo-file-forensics.tar
+!/evidence/demo-file-forensics.plist
+!/evidence/suspicious-demo/
+/evidence/suspicious-demo/*
+!/evidence/suspicious-demo/invoice.jpg
+!/evidence/suspicious-demo/invoice-preview.svg
+!/evidence/suspicious-demo/invoice-with-attachment.pdf
+!/evidence/suspicious-demo/invoice.exe
 
 # OS
 .DS_Store
