@@ -52,7 +52,7 @@ brew install wireshark zeek exiftool qpdf poppler
 | --- | --- |
 | Saved PCAP or PCAPNG | Wireshark CLI utilities (`tshark`, `capinfos`) and `zeek`. Suricata is a separate, optional analyzer and must be installed if selected. |
 | Image or SVG | `file` and ExifTool. macOS `sips` reports properties of supported raster images. |
-| PDF | Poppler (`pdfinfo`, `pdfdetach`) and `qpdf` |
+| PDF | Poppler (`pdfinfo`, `pdfdetach`, `pdftotext`) and `qpdf` |
 | TAR or property list | Native `tar` and macOS `plutil`. The report also uses Perl's `Archive::Tar` for its independent TAR member listing. |
 | File header and filesystem metadata | `xxd`, macOS `stat`, and `xattr` |
 
@@ -148,7 +148,7 @@ Place approved files inside [`evidence/`](evidence/README.md) and use paths rela
 | --- | --- | --- |
 | Identify a file by content | `identify_evidence_file`, `inspect_file_signature` | Native type identification and a hex view of the first 256 bytes |
 | Inspect an image or SVG | `extract_evidence_metadata`, `inspect_image_properties` | Embedded metadata groups and, for supported images, dimensions, color properties, and transparency |
-| Inspect a PDF | `inspect_pdf_evidence`, `check_pdf_structure`, `list_pdf_attachments` | PDF properties, structure diagnostics with exit code, and attachment names |
+| Inspect a PDF | `inspect_pdf_evidence`, `check_pdf_structure`, `list_pdf_attachments`, `read_pdf_page_text` | PDF properties, structure diagnostics, attachment names, and extractable text from the first 20 pages |
 | Compare a PDF attachment | `compare_pdf_attachment_hash` | Embedded and standalone SHA-256 hashes and a match result. The attachment is streamed for hashing. |
 | Inspect an archive | `list_archive_evidence` | Native entry listing without extraction. TAR reports also collect an independent member list for comparison. |
 | Review Mac file metadata | `inspect_evidence_plist`, `inspect_evidence_filesystem`, `list_evidence_extended_attributes` | Decoded property list, local filesystem properties, and extended attribute names |
@@ -179,7 +179,8 @@ If the client can supply original bytes, `import_forensic_evidence` saves them a
 | --- | --- | --- | --- |
 | Assessment report | `get_report` | Recorded assessment findings | A Markdown assessment using the selected provider |
 | Native forensic report | `build_forensic_evidence_report` | A local or imported file and its requested analysis kind | `report.md` and `evidence-report.json`, including native artifact paths and hashes |
-| Faculty briefing | `write_faculty_forensic_report` | One to eight saved forensic report IDs from the same session | Groq-written `FACULTY-*.md` with a citation index |
+| Offline demo report | `build_forensic_demo_report` | Bundled invoice files and, optionally, the other demo fixtures | One Markdown report and evidence index with native outputs and attachment comparisons |
+| Groq forensic report | `write_faculty_forensic_report` | A saved demo report ID or one to eight individual forensic report IDs from the same session | `GROQ-FORENSIC-*.md` with a citation index |
 
 An example per-file report request after creating a session:
 
@@ -192,9 +193,9 @@ An example per-file report request after creating a session:
 }
 ```
 
-Add `expected_sha256` to compare against a trusted baseline, or `compare_path` to compare two whole files. Compare an embedded PDF attachment separately using its attachment key. The report identifies unavailable checks and includes the SHA-256 before and after analysis.
+Add `expected_sha256` to compare against a trusted baseline, or `compare_path` to compare two whole files. For PDF attachments, pass `attachment_comparisons` with an `attachment_key` and a standalone `comparison_path` for each check. The report separates these comparisons, identifies unavailable checks, and includes the source SHA-256 before and after analysis.
 
-To prepare a Groq briefing, save the per-file reports first. Give Claude the session ID and report IDs, then explicitly authorize sending excerpts to Groq. The tool requires both `consent: true` and `allow_groq: true`. Local reports remain available if the provider cannot generate a briefing.
+To prepare a Groq briefing after the offline demo, ask Claude in the same chat to use the saved demo report and explicitly authorize sending excerpts to Groq. The tool takes the returned `demo_report_id`, or `report_ids` for individual file reports. It requires both `consent: true` and `allow_groq: true`. Local reports remain available if the provider cannot generate a briefing.
 
 Default storage:
 
@@ -211,7 +212,8 @@ evidence/                              Approved source files and bundled fixture
       STAT-*/                          Capture statistics and focused packet output
       AN-*/                            Saved network analysis artifacts
       REPORT-*/                        Per-file Markdown and JSON reports
-      FACULTY-*.md                     Optional Groq briefing
+      DEMO-*/                          Consolidated offline demo report and evidence index
+      GROQ-FORENSIC-*.md               Optional Groq forensic report
 ```
 
 ## Configuration and scope
@@ -264,7 +266,7 @@ For a local development setup, install the test dependencies with `python -m pip
 | The session target is out of scope | Use an allowlisted target. For bundled files, start a session with `localhost`; an evidence filename is not a session target. |
 | Claude cannot find the demo files | Call `list_local_demo_evidence`. Pass the returned relative filenames to the MCP tools. |
 | Live capture returns a macOS permission error | Use a saved PCAP for the demo. Offline analysis does not access the capture interface. |
-| The assessment report says there are no findings | For a file-only session, use per-file forensic reports and, optionally, the Groq faculty briefing. |
+| The assessment report says there are no findings | For a file-only session, use per-file forensic reports and, optionally, the Groq forensic report. |
 | The report lists an unavailable check | Read the named tool error and verify the executable and input. Use the observations that did complete. |
 | VirusTotal or Groq unavailable | Check the relevant key and provider status. Keep working with the local evidence and reports. |
 
